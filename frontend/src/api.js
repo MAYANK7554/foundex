@@ -1,4 +1,4 @@
-const BASE = "/api";
+const BASE = `${(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "")}/api`;
 
 let onUnauthorized = null;
 export function setUnauthorizedHandler(fn) {
@@ -8,6 +8,7 @@ export function setUnauthorizedHandler(fn) {
 async function request(path, { method = "GET", body, token } = {}) {
   const res = await fetch(`${BASE}${path}`, {
     method,
+    signal: AbortSignal.timeout(90000),
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
