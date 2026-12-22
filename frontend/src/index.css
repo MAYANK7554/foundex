@@ -2,64 +2,98 @@
 @tailwind components;
 @tailwind utilities;
 
-html {
-  scroll-behavior: smooth;
-}
+@layer base {
+  body {
+    @apply bg-white font-body font-medium text-ink antialiased;
+  }
 
-body {
-  background-color: #EEF1EA;
-  color: #1F2A44;
-}
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold tracking-tight;
+    text-wrap: balance;
+  }
 
-/* Visible focus ring everywhere, keyboard-accessible */
-:focus-visible {
-  outline: 2px solid #2F6F62;
-  outline-offset: 2px;
-}
+  /* Visible focus ring everywhere, keyboard-accessible */
+  :focus-visible {
+    outline: 3px solid #12463d;
+    outline-offset: 3px;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .on-dark :focus-visible {
+    outline-color: #ffd45c;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-/* --- Signature element: a perforated "claim stub" tag, like a physical
-   lost & found ticket with a tear-off stub showing the match score. --- */
-.stub-card {
-  position: relative;
-  background: #FFFDF8;
-  border: 1px solid #D8DACD;
-  border-radius: 2px;
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-[1240px] px-5 sm:px-8 lg:px-12;
+  }
+
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center rounded-full px-6 py-2.5 text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-pine {
+    @apply btn bg-pine text-white hover:bg-pine-dark;
+  }
+  .btn-brick {
+    @apply btn bg-brick text-white hover:bg-brick-dark;
+  }
+  .btn-plain {
+    @apply btn bg-mist text-ink hover:bg-rule;
+  }
+
+  .link {
+    @apply font-semibold underline decoration-2 underline-offset-4 hover:decoration-brick;
+  }
+
+  .label {
+    @apply mb-1.5 block text-[15px] font-bold;
+  }
+  .field {
+    @apply block min-h-[48px] w-full rounded-xl border-2 border-rule bg-white px-4 py-2.5 text-base text-ink placeholder:text-soft/80 focus:border-pine focus:outline-none focus:ring-2 focus:ring-pine;
+  }
+  .on-dark .field {
+    @apply border-white focus:border-sun focus:ring-sun;
+  }
+  select.field {
+    @apply appearance-none bg-no-repeat pr-11;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23173A34' stroke-width='2.5'%3E%3Cpath d='M4 7l6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 1rem center;
+    background-size: 1rem;
+  }
+
+  /* Small luggage tag that names a place. */
+  .place-tag {
+    @apply relative inline-block max-w-full truncate bg-white py-1.5 pl-7 pr-3 text-sm font-bold text-ink;
+    clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+  }
+  .place-tag::before {
+    @apply absolute left-3.5 top-1/2 h-[7px] w-[7px] -translate-y-1/2 rounded-full bg-pine;
+    content: "";
+  }
+
+  /* Large luggage tag that carries a whole report. */
+  .item-tag {
+    @apply relative py-7 pl-14 pr-5 sm:pl-16 sm:pr-8;
+    clip-path: polygon(36px 0, 100% 0, 100% 100%, 36px 100%, 0 calc(100% - 52px), 0 52px);
+  }
+  .item-tag::before {
+    @apply absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 rounded-full bg-white;
+    content: "";
+  }
 }
 
-.stub-tear {
-  position: relative;
-  border-left: 1px dashed #C7CABB;
-}
-
-.stub-tear::before,
-.stub-tear::after {
-  content: "";
-  position: absolute;
-  left: -6px;
-  width: 12px;
-  height: 12px;
-  background: #EEF1EA;
-  border-radius: 50%;
-}
-.stub-tear::before {
-  top: -6px;
-}
-.stub-tear::after {
-  bottom: -6px;
-}
-
-.rotate-stamp {
-  transform: rotate(-6deg);
-}
-
-.font-stamp {
-  letter-spacing: 0.08em;
+dialog::backdrop {
+  background: rgb(13 53 46 / 0.6);
 }

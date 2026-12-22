@@ -4,24 +4,19 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: "#EEF1EA",      // pale catalog-card background
-        card: "#FFFDF8",
-        ink: "#1F2A44",        // deep navy ink
-        inkfaint: "#5B6478",
-        mustard: "#D9A441",    // "lost" tag color
-        mustardDark: "#B5822E",
-        teal: "#2F6F62",       // "found / resolved" stamp color
-        tealDark: "#204E44",
-        stamp: "#B8443B",      // urgent / claim accent
-        line: "#D8DACD",
+        pine: { DEFAULT: "#12463D", dark: "#0D352E", light: "#1C5C50", line: "#2F6B5F" },
+        pink: "#F9B9C6", // lost
+        sky: "#9FD0E6", // found
+        sun: "#FFD45C",
+        brick: { DEFAULT: "#CF3722", dark: "#AD2B19" }, // main action, errors
+        ink: "#173A34",
+        soft: "#47645E", // secondary text
+        rule: "#B9CBC6",
+        mist: "#E8EFED",
       },
       fontFamily: {
-        display: ["'Space Grotesk'", "sans-serif"],
-        body: ["'Source Sans 3'", "sans-serif"],
-        mono: ["'JetBrains Mono'", "monospace"],
-      },
-      boxShadow: {
-        card: "0 1px 0 rgba(31,42,68,0.06), 0 1px 3px rgba(31,42,68,0.08)",
+        display: ["Gabarito", "Trebuchet MS", "sans-serif"],
+        body: ["Figtree", "Segoe UI", "sans-serif"],
       },
     },
   },

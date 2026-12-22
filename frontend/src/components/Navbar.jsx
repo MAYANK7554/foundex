@@ -1,46 +1,98 @@
-import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
+
+const navLink = ({ isActive }) =>
+  `py-2 font-semibold decoration-brick decoration-[3px] underline-offset-8 hover:underline ${isActive ? "underline" : ""}`;
+
+// Closes on Escape, on a click elsewhere, and when the route changes.
+function useMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const { pathname } = useLocation();
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      ref.current?.querySelector("button")?.focus();
+    };
+    const onPointer = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  return { open, ref, toggle: () => setOpen((o) => !o), close: () => setOpen(false) };
+}
+
+const menuItem = "block rounded-lg px-4 py-3 text-left font-semibold hover:bg-mist";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const report = useMenu();
+  const mobile = useMenu();
+
+  function handleLogout() {
+    mobile.close();
+    logout();
+    navigate("/login");
+  }
 
   return (
-    <header className="border-b border-line bg-card">
-      <div className="w-full px-6 lg:px-10 py-4 flex items-center justify-between">
-                <Link to="/" className="flex items-center gap-2">
-          <span className="font-display font-700 text-xl tracking-tight text-ink">found<span className="text-teal">EX</span></span>
-          <p className="font-body text-inkfaint">Reunites you with everything you've lost.</p>
-          <span className="rotate-stamp inline-block font-mono font-stamp text-[9px] uppercase text-stamp border border-stamp/40 px-1.5 py-0.5 rounded-sm">
-            except your ex
-          </span>
-        </Link>
+    <header className={`relative z-20 ${pathname === "/" ? "" : "bg-white"}`}>
+      <div className="page flex h-[76px] items-center justify-between gap-6">
+        <Link to="/" className="font-display text-[29px] font-extrabold tracking-tighter">foundEX</Link>
 
         {user ? (
-          <nav className="flex items-center gap-5 font-body text-sm text-ink">
-            <Link to="/report/lost" className="hover:text-mustardDark">Report lost</Link>
-            <Link to="/report/found" className="hover:text-tealDark">Report found</Link>
-            <Link to="/feed" className="hover:text-tealDark">Matches feed</Link>
-            <Link to="/mine" className="hover:text-tealDark">My reports</Link>
-            <span className="text-inkfaint">|</span>
-            <span className="text-inkfaint">{user.name?.split(" ")[0]}</span>
-            <button
-              onClick={() => { logout(); navigate("/login"); }}
-              className="text-inkfaint hover:text-stamp underline underline-offset-2"
-            >
-              Log out
-            </button>
-          </nav>
+          <>
+            <nav aria-label="Main" className="hidden items-center gap-7 md:flex">
+              <NavLink to="/feed" className={navLink}>Board</NavLink>
+              <NavLink to="/mine" className={navLink}>My reports</NavLink>
+              <button type="button" onClick={handleLogout} className="py-2 font-semibold hover:underline">Log out</button>
+              <div ref={report.ref} className="relative">
+                <button type="button" onClick={report.toggle} aria-expanded={report.open} className="btn-pine">
+                  Report an item
+                </button>
+                {report.open && (
+                  <div className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-rule">
+                    <Link to="/report/lost" onClick={report.close} className={menuItem}>I lost something</Link>
+                    <Link to="/report/found" onClick={report.close} className={menuItem}>I found something</Link>
+                  </div>
+                )}
+              </div>
+            </nav>
+
+            <div ref={mobile.ref} className="md:hidden">
+              <button type="button" onClick={mobile.toggle} aria-expanded={mobile.open} className="btn-pine px-5">
+                {mobile.open ? "Close" : "Menu"}
+              </button>
+              {mobile.open && (
+                <nav aria-label="Main" className="absolute inset-x-3 top-full rounded-2xl bg-white p-2 shadow-xl ring-1 ring-rule">
+                  <Link to="/feed" onClick={mobile.close} className={menuItem}>Board</Link>
+                  <Link to="/mine" onClick={mobile.close} className={menuItem}>My reports</Link>
+                  <Link to="/report/lost" onClick={mobile.close} className={menuItem}>I lost something</Link>
+                  <Link to="/report/found" onClick={mobile.close} className={menuItem}>I found something</Link>
+                  <hr className="mx-4 my-1 border-rule" />
+                  <button type="button" onClick={handleLogout} className={`${menuItem} w-full`}>
+                    Log out {user.name?.split(" ")[0]}
+                  </button>
+                </nav>
+              )}
+            </div>
+          </>
         ) : (
-          <nav className="flex items-center gap-4 font-body text-sm">
-            <Link to="/login" className="text-ink hover:text-tealDark">Log in</Link>
-            <Link
-              to="/register"
-              className="bg-ink text-paper px-3 py-1.5 rounded-sm hover:bg-tealDark transition-colors"
-            >
-              Sign up
-            </Link>
+          <nav aria-label="Main" className="flex items-center gap-5">
+            <Link to="/login" className="py-2 font-semibold hover:underline">Log in</Link>
+            <Link to="/register" className="btn-pine">Sign up</Link>
           </nav>
         )}
       </div>

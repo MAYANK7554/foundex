@@ -74,8 +74,8 @@ proxies `/api/*` to the backend on port 5001, so both need to be running.
    wallet lost near the library", same category, similar date.
 4. You should see a scored match appear immediately (and if it's a strong
    one, both users get a console-logged "email").
-5. As user B, open your lost report and click **This found item might be
-   mine — claim it** on the match, then answer the verification question.
+5. As user B, open your lost report. The best match is shown beside it with
+   its score; answer the finder's question there to claim the item.
 6. As user A, **My reports** shows a "claims to review" badge. Open the item,
    compare the answer with your expected one, and approve or reject it.
    Approving rejects any other pending claims on it.
