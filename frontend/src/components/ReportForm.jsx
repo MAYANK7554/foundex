@@ -1,12 +1,114 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { api } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
-import MatchTicket from "./MatchTicket.jsx";
+import { formatDate, percent, todayInputValue } from "../lib/format.js";
+import { usePageTitle } from "../lib/usePageTitle.js";
+import ItemArt, { categoryLook } from "./ItemArt.jsx";
+import ItemPicture from "./ItemPicture.jsx";
+import { ErrorNote, Field } from "./ui.jsx";
+
+const MAX_PHOTO_DIM = 800;
+
+// Resize + compress the image in the browser before storing it, so a
+// 4000x3000 phone photo doesn't turn into a multi-MB database document.
+async function compressPhoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, MAX_PHOTO_DIM / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width * scale;
+    canvas.height = img.height * scale;
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.7);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function PhotoField({ value, onChange, onError }) {
+  const [processing, setProcessing] = useState(false);
+
+  async function handleFile(e) {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // so picking the same file again still fires
+    if (!file) return;
+    onError("");
+    if (!file.type.startsWith("image/")) return onError("Please choose an image file.");
+    setProcessing(true);
+    try {
+      onChange(await compressPhoto(file));
+    } catch {
+      onError("That photo couldn't be read. Please try a different image.");
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  return (
+    <div>
+      <p className="label">Photo (optional)</p>
+      {value ? (
+        <div className="flex items-center gap-5">
+          <img src={value} alt="Your photo of the item" className="h-28 w-28 rounded-xl object-cover" />
+          <button type="button" onClick={() => onChange("")} className="link min-h-[44px]">Remove photo</button>
+        </div>
+      ) : (
+        <label className="flex min-h-[72px] cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-soft px-4 font-bold hover:bg-mist focus-within:ring-2 focus-within:ring-pine">
+          {processing ? "Preparing photo…" : "Add a photo"}
+          <input type="file" accept="image/*" disabled={processing} onChange={handleFile} className="sr-only" />
+        </label>
+      )}
+      <p className="mt-1.5 text-sm text-soft">Helps people recognise the item. It doesn't affect the match score.</p>
+    </div>
+  );
+}
+
+function ReportPosted({ result }) {
+  const { item, matches, autoNotified } = result;
+  const own = `/item/${item._id}`;
+  return (
+    <main className="page pb-20 pt-6">
+      <h1 className="text-[40px] leading-none sm:text-6xl">Your report is up</h1>
+      <p className="mt-4 max-w-2xl text-lg text-soft">
+        {autoNotified
+          ? "There's already a strong match. We've let both of you know by email."
+          : matches.length > 0
+          ? "Some reports look similar. Compare them with yours."
+          : "Nothing similar yet. New reports are compared with yours as they come in."}
+      </p>
+      {matches.length > 0 && (
+        <ul className="mt-8 border-t-2 border-ink">
+          {matches.map((m) => (
+            <li key={m.item._id} className="border-b border-rule">
+              <Link to={`${own}?match=${m.item._id}`} className="group flex items-center gap-4 py-4 sm:gap-6">
+                <ItemPicture item={m.item} className="h-20 w-20 shrink-0 sm:h-24 sm:w-28" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="line-clamp-2 [overflow-wrap:anywhere] text-lg leading-snug decoration-brick decoration-2 underline-offset-4 group-hover:underline sm:text-xl">
+                    {m.item.description}
+                  </h2>
+                  <p className="mt-1 text-sm text-soft">{m.item.location}, {formatDate(m.item.date)}</p>
+                </div>
+                <span className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{percent(m.score)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link to={own} className="btn-brick">{matches.length > 0 ? "Compare matches" : "View your report"}</Link>
+        <Link to="/feed" className="btn-plain">Go to the board</Link>
+      </div>
+    </main>
+  );
+}
 
 export default function ReportForm({ type }) {
   const { token } = useAuth();
-  const navigate = useNavigate();
+  const isLost = type === "lost";
   const [meta, setMeta] = useState({ categories: [], locations: [] });
   const [form, setForm] = useState({
     category: "", description: "", location: "", date: "",
@@ -15,48 +117,13 @@ export default function ReportForm({ type }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
-  const [photoProcessing, setPhotoProcessing] = useState(false);
-
-  // Resize + compress the image in the browser before storing it, so a
-  // 4000x3000 phone photo doesn't turn into a multi-MB database document.
-  function handlePhotoChange(e) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setError("");
-
-    if (!file.type.startsWith("image/")) {
-      setError("Please choose an image file.");
-      return;
-    }
-
-    setPhotoProcessing(true);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const MAX_DIM = 800;
-        const scale = Math.min(1, MAX_DIM / Math.max(img.width, img.height));
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width * scale;
-        canvas.height = img.height * scale;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.7);
-        setForm((f) => ({ ...f, photoUrl: dataUrl }));
-        setPhotoProcessing(false);
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
-  function removePhoto() {
-    setForm((f) => ({ ...f, photoUrl: "" }));
-  }
+  usePageTitle(isLost ? "Report a lost item" : "Report a found item");
 
   useEffect(() => {
-    api.meta(token).then(setMeta).catch(() => {});
+    api.meta(token).then(setMeta).catch((e) => setError(e.message));
   }, [token]);
+
+  useEffect(() => { if (result) window.scrollTo(0, 0); }, [result]);
 
   function update(field) {
     return (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -67,8 +134,7 @@ export default function ReportForm({ type }) {
     setError("");
     setLoading(true);
     try {
-      const data = await api.createItem({ type, ...form }, token);
-      setResult(data);
+      setResult(await api.createItem({ type, ...form }, token));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -76,139 +142,88 @@ export default function ReportForm({ type }) {
     }
   }
 
-  const isLost = type === "lost";
-  const borderDarkClass = isLost ? "border-mustardDark" : "border-tealDark";
-  const tagBgClass = isLost ? "bg-mustard/20" : "bg-teal/20";
-  const tagTextClass = isLost ? "text-mustardDark" : "text-tealDark";
-  const hoverBtnClass = isLost ? "hover:bg-mustardDark" : "hover:bg-tealDark";
+  if (result) return <ReportPosted result={result} />;
 
-  if (result) {
-    return (
-      <div className="max-w-2xl mx-auto mt-12 px-5">
-        <div className={`stub-card p-5 border-l-4 ${borderDarkClass}`}>
-          <h2 className="font-display font-700 text-xl text-ink">Report posted.</h2>
-          <p className="font-body text-sm text-inkfaint mt-1">
-            {result.autoNotified
-              ? "We found a strong match and emailed both sides already."
-              : result.matches.length > 0
-              ? "A few possible matches turned up below — take a look."
-              : "No matches yet. We'll keep watching new reports for one."}
-          </p>
-        </div>
-
-        {result.matches.length > 0 && (
-          <div className="mt-6 space-y-4">
-            {result.matches.map((m) => (
-              <MatchTicket key={m.item._id} item={m.item} score={m.score} breakdown={m.breakdown} />
-            ))}
-          </div>
-        )}
-
-        <button
-          onClick={() => navigate("/feed")}
-          className="mt-6 bg-ink text-paper px-4 py-2 rounded-sm font-body hover:bg-tealDark transition-colors"
-        >
-          Go to matches feed
-        </button>
-      </div>
-    );
-  }
+  const drawing = form.category ? categoryLook(form.category).drawing : isLost ? "backpack" : "keys";
 
   return (
-    <div className="max-w-lg mx-auto mt-10 px-5 pb-16">
-      <div className={`inline-block font-mono text-[11px] uppercase tracking-widest px-2 py-1 rounded-sm mb-3 ${tagBgClass} ${tagTextClass}`}>
-        {type === "lost" ? "Report a lost item" : "Report a found item"}
+    <main className="grid flex-1 lg:grid-cols-[2fr_3fr]">
+      <div className={isLost ? "bg-pink" : "bg-sky"}>
+        <div className="flex items-center justify-between gap-6 px-5 py-6 sm:px-8 lg:sticky lg:top-0 lg:min-h-[560px] lg:flex-col lg:items-start lg:justify-start lg:py-14 lg:pl-[max(3rem,calc((100vw-1240px)/2+3rem))]">
+          <div>
+            <h1 className="text-[38px] leading-none sm:text-5xl lg:text-7xl">What did you {isLost ? "lose" : "find"}?</h1>
+            <p className="mt-5 hidden max-w-sm text-lg lg:block">
+              {isLost
+                ? "Mention what makes it yours: brand, color, stickers, scratches. Good detail makes for better matches."
+                : "Describe it well enough to be recognised, and keep one detail back for your question."}
+            </p>
+          </div>
+          <ItemArt name={drawing} className="h-28 w-auto max-w-[40%] shrink-0 lg:mt-6 lg:h-64 lg:max-w-full" />
+        </div>
       </div>
-      <h1 className="font-display font-700 text-2xl text-ink mb-6">
-        {type === "lost" ? "What did you lose?" : "What did you find?"}
-      </h1>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label className="font-mono text-[11px] uppercase tracking-widest text-inkfaint">Category</label>
-          <select required value={form.category} onChange={update("category")}
-            className="mt-1 w-full border border-line rounded-sm px-3 py-2 bg-card font-body text-ink">
-            <option value="" disabled>Choose a category</option>
-            {meta.categories.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
+      <form onSubmit={handleSubmit} className="flex flex-col">
+        <div className="w-full max-w-3xl space-y-6 px-5 py-8 sm:px-8 lg:px-14 lg:py-14">
+          <Field label="Category">
+            {(p) => (
+              <select {...p} required value={form.category} onChange={update("category")} className="field">
+                <option value="" disabled>Choose a category</option>
+                {meta.categories.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            )}
+          </Field>
+          <Field label="Description">
+            {(p) => (
+              <textarea {...p} required maxLength={500} rows={3} value={form.description} onChange={update("description")}
+                placeholder={isLost ? "Black leather wallet with a college ID inside" : "Dark brown wallet, found near the canteen"}
+                className="field" />
+            )}
+          </Field>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Field label={isLost ? "Last seen at" : "Found at"}>
+              {(p) => (
+                <select {...p} required value={form.location} onChange={update("location")} className="field">
+                  <option value="" disabled>Choose a place</option>
+                  {meta.locations.map((l) => <option key={l} value={l}>{l}</option>)}
+                </select>
+              )}
+            </Field>
+            <Field label="Date">
+              {(p) => <input {...p} type="date" required value={form.date} onChange={update("date")} max={todayInputValue()} className="field" />}
+            </Field>
+          </div>
+          <PhotoField value={form.photoUrl} onChange={(photoUrl) => setForm((f) => ({ ...f, photoUrl }))} onError={setError} />
         </div>
 
-        <div>
-          <label className="font-mono text-[11px] uppercase tracking-widest text-inkfaint">
-            Description
-          </label>
-          <textarea required maxLength={500} rows={3} value={form.description} onChange={update("description")}
-            placeholder={type === "lost" ? "e.g. black leather wallet with a college ID inside" : "e.g. dark brown wallet, found near the canteen"}
-            className="mt-1 w-full border border-line rounded-sm px-3 py-2 bg-card font-body text-ink" />
-          <p className="font-body text-xs text-inkfaint mt-1">Specific details (color, brand, stickers) help the matcher a lot.</p>
-        </div>
-
-        <div>
-          <label className="font-mono text-[11px] uppercase tracking-widest text-inkfaint">
-            Photo <span className="normal-case text-inkfaint/70">(optional)</span>
-          </label>
-          {form.photoUrl ? (
-            <div className="mt-1 flex items-center gap-3">
-              <img src={form.photoUrl} alt="Preview" className="w-24 h-24 object-cover rounded-sm border border-line" />
-              <button type="button" onClick={removePhoto}
-                className="font-body text-xs text-stamp hover:underline underline-offset-2">
-                Remove photo
-              </button>
+        {!isLost && (
+          <div className="on-dark bg-pine text-white">
+            <div className="w-full max-w-3xl space-y-6 px-5 py-8 sm:px-8 lg:px-14 lg:py-10">
+              <div>
+                <h2 className="text-2xl sm:text-3xl">How will you know it's the owner?</h2>
+                <p className="mt-2 max-w-xl">
+                  Ask about something you left out of the description. You approve a claim before anyone's email is shared.
+                </p>
+              </div>
+              <Field label="Question only the owner can answer">
+                {(p) => (
+                  <input {...p} required value={form.verificationQuestion} onChange={update("verificationQuestion")}
+                    placeholder="What sticker is on the back?" className="field" />
+                )}
+              </Field>
+              <Field label="The answer (only you see this)">
+                {(p) => <input {...p} required value={form.verificationAnswer} onChange={update("verificationAnswer")} className="field" />}
+              </Field>
             </div>
-          ) : (
-            <input type="file" accept="image/*" onChange={handlePhotoChange}
-              className="mt-1 w-full border border-line rounded-sm px-3 py-2 bg-card font-body text-ink text-sm file:mr-3 file:border-0 file:bg-paper file:px-2 file:py-1 file:rounded-sm file:font-mono file:text-[11px] file:uppercase file:tracking-widest" />
-          )}
-          {photoProcessing && <p className="font-body text-xs text-inkfaint mt-1">Processing photo…</p>}
-          <p className="font-body text-xs text-inkfaint mt-1">
-            Shown to whoever's reviewing a match, for a visual double-check — not used in the matching score itself.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <label className="font-mono text-[11px] uppercase tracking-widest text-inkfaint">
-              {type === "lost" ? "Last seen" : "Found at"}
-            </label>
-            <select required value={form.location} onChange={update("location")}
-              className="mt-1 w-full border border-line rounded-sm px-3 py-2 bg-card font-body text-ink">
-              <option value="" disabled>Choose a location</option>
-              {meta.locations.map((l) => <option key={l} value={l}>{l}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="font-mono text-[11px] uppercase tracking-widest text-inkfaint">Date</label>
-            <input type="date" required value={form.date} onChange={update("date")}
-              max={new Date().toISOString().slice(0, 10)}
-              className="mt-1 w-full border border-line rounded-sm px-3 py-2 bg-card font-body text-ink" />
-          </div>
-        </div>
-
-        {type === "found" && (
-          <div className="border-t border-line pt-4 mt-2">
-            <p className="font-mono text-[11px] uppercase tracking-widest text-inkfaint mb-2">
-              Ownership check
-            </p>
-            <p className="font-body text-xs text-inkfaint mb-3">
-              Ask something only the real owner would know (a sticker, a name inside, what's saved in it).
-              Claimants must answer this before you see their contact info.
-            </p>
-            <input required value={form.verificationQuestion} onChange={update("verificationQuestion")}
-              placeholder="Question, e.g. 'What sticker is on the back?'"
-              className="w-full border border-line rounded-sm px-3 py-2 bg-card font-body text-ink mb-2" />
-            <input required value={form.verificationAnswer} onChange={update("verificationAnswer")}
-              placeholder="Expected answer (only you and the desk can see this)"
-              className="w-full border border-line rounded-sm px-3 py-2 bg-card font-body text-ink" />
           </div>
         )}
 
-        {error && <p className="text-stamp text-sm font-body">{error}</p>}
-
-        <button disabled={loading}
-          className={`w-full bg-ink text-paper py-2.5 rounded-sm font-body font-medium ${hoverBtnClass} transition-colors disabled:opacity-60`}>
-          {loading ? "Posting…" : `Post ${type} report`}
-        </button>
+        <div className="w-full max-w-3xl space-y-4 px-5 py-8 sm:px-8 lg:px-14">
+          <ErrorNote>{error}</ErrorNote>
+          <button disabled={loading} className="btn-brick min-h-[56px] w-full text-lg sm:w-auto sm:px-10">
+            {loading ? "Posting…" : `Post ${type} report`}
+          </button>
+        </div>
       </form>
-    </div>
+    </main>
   );
 }

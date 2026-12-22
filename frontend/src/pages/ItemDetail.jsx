@@ -1,299 +1,169 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
-import MatchTicket from "../components/MatchTicket.jsx";
+import ClaimForm from "../components/ClaimForm.jsx";
+import ClaimsReview from "../components/ClaimsReview.jsx";
+import ItemPicture from "../components/ItemPicture.jsx";
+import ItemTag from "../components/ItemTag.jsx";
+import OwnerControls from "../components/OwnerControls.jsx";
+import ScoreBreakdown from "../components/ScoreBreakdown.jsx";
+import { EmptyState, ErrorNote } from "../components/ui.jsx";
+import { formatDate, percent, statusLabel } from "../lib/format.js";
+import { usePageTitle } from "../lib/usePageTitle.js";
 
-function ClaimForm({ foundItem, lostItemId, matchScore }) {
-  const { token } = useAuth();
-  const [answer, setAnswer] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [sent, setSent] = useState(false);
+const firstName = (item) => item.reporter?.name?.split(" ")[0] || "A student";
 
-  async function submit(e) {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-    try {
-      await api.submitClaim({ foundItemId: foundItem._id, lostItemId, answer, matchScore }, token);
-      setSent(true);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+function tagHeading(item, userId) {
+  const who = item.reporter?._id === userId ? "You" : firstName(item);
+  return `${who} ${item.type === "lost" ? "lost" : "found"}`;
+}
 
-  if (sent) {
+function pageHeading({ isLost, isMine, isActive, hasMatches, status }) {
+  if (!isActive) return status === "resolved" ? "Back with its owner" : "Report closed";
+  if (isMine && isLost) return hasMatches ? "Is this yours?" : "Still looking";
+  if (isMine) return "You found this";
+  return isLost ? "Have you seen this?" : "Is this yours?";
+}
+
+// What goes beside the score when there is no claim to make.
+function MatchAside({ item, isMine }) {
+  const isLost = item.type === "lost";
+  if (isMine) {
     return (
-      <p className="font-body text-sm text-teal mt-2">
-        Claim sent — the finder will review your answer. Track it under My reports → My claims.
-      </p>
+      <>
+        <h2 className="text-3xl">This may be the owner</h2>
+        <p className="mt-3 text-lg">
+          If the item is theirs, they can answer your question from their own report. You'll get an email when they do.
+        </p>
+      </>
     );
   }
-
   return (
-    <form onSubmit={submit} className="mt-3 stub-card p-4 bg-paper">
-      <p className="font-mono text-[11px] uppercase tracking-widest text-inkfaint mb-1">Ownership check</p>
-      <p className="font-body text-sm text-ink mb-2">{foundItem.verificationQuestion}</p>
-      <input required maxLength={500} value={answer} onChange={(e) => setAnswer(e.target.value)}
-        placeholder="Your answer"
-        className="w-full border border-line rounded-sm px-3 py-2 bg-card font-body text-ink" />
-      {error && <p className="text-stamp text-sm font-body mt-1">{error}</p>}
-      <button disabled={loading}
-        className="mt-2 bg-ink text-paper px-3 py-1.5 rounded-sm text-sm font-body hover:bg-tealDark transition-colors disabled:opacity-60">
-        {loading ? "Sending…" : "Submit claim"}
-      </button>
-    </form>
-  );
-}
-
-const CLAIM_STATUS_STYLES = {
-  pending: "text-mustardDark",
-  approved: "text-tealDark",
-  rejected: "text-stamp",
-};
-
-function ClaimsReview({ itemId, onChanged }) {
-  const { token } = useAuth();
-  const [data, setData] = useState(null);
-  const [error, setError] = useState("");
-  const [busyId, setBusyId] = useState(null);
-
-  const load = useCallback(
-    () => api.claimsForItem(itemId, token).then(setData).catch((e) => setError(e.message)),
-    [itemId, token]
-  );
-
-  useEffect(() => { load(); }, [load]);
-
-  async function decide(id, decision) {
-    if (decision === "approved" && !window.confirm("Approve this claim? The item will be marked returned and any other claims rejected.")) return;
-    setError("");
-    setBusyId(id);
-    try {
-      await api.decideClaim(id, decision, token);
-      await load();
-      onChanged?.();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  if (!data) return error ? <p className="mt-8 text-stamp text-sm font-body">{error}</p> : null;
-
-  return (
-    <div className="mt-8">
-      <h2 className="font-display font-700 text-lg text-ink mb-3">Claims on this item</h2>
-      {data.claims.length === 0 ? (
-        <div className="stub-card p-6 text-center">
-          <p className="font-body text-sm text-inkfaint">No one has claimed this yet.</p>
-        </div>
-      ) : (
-        <>
-          <div className="stub-card p-3 mb-3 bg-paper">
-            <p className="font-body text-xs text-inkfaint">Question asked: “{data.verificationQuestion}”</p>
-            {data.verificationAnswer && (
-              <p className="font-body text-xs text-ink mt-1">
-                Your expected answer: <span className="font-medium">“{data.verificationAnswer}”</span>
-              </p>
-            )}
-          </div>
-          {error && <p className="text-stamp text-sm font-body mb-2">{error}</p>}
-          <div className="space-y-3">
-            {data.claims.map((c) => (
-              <div key={c._id} className="stub-card p-4">
-                <p className="font-body text-sm text-ink"><span className="font-medium">{c.claimant?.name}</span> answered:</p>
-                <p className="font-body text-sm text-ink italic mt-1">“{c.answer}”</p>
-                <p className={`font-mono text-[10px] uppercase tracking-widest mt-2 ${CLAIM_STATUS_STYLES[c.status] || "text-inkfaint"}`}>
-                  Status: {c.status}
-                  {c.status === "approved" && c.claimant?.email && (
-                    <span className="normal-case tracking-normal font-body text-xs text-ink ml-2">
-                      — contact them at <a className="underline" href={`mailto:${c.claimant.email}`}>{c.claimant.email}</a>
-                    </span>
-                  )}
-                </p>
-                {c.status === "pending" && (
-                  <div className="flex gap-2 mt-2">
-                    <button disabled={busyId === c._id} onClick={() => decide(c._id, "approved")}
-                      className="text-xs font-mono uppercase tracking-widest px-2 py-1 rounded-sm bg-teal/20 text-tealDark hover:bg-teal/30 disabled:opacity-60">
-                      Approve
-                    </button>
-                    <button disabled={busyId === c._id} onClick={() => decide(c._id, "rejected")}
-                      className="text-xs font-mono uppercase tracking-widest px-2 py-1 rounded-sm bg-stamp/10 text-stamp hover:bg-stamp/20 disabled:opacity-60">
-                      Reject
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-    </div>
-  );
-}
-
-function OwnerControls({ item, onChanged }) {
-  const { token } = useAuth();
-  const navigate = useNavigate();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const isLost = item.type === "lost";
-
-  async function run(fn) {
-    setError("");
-    setBusy(true);
-    try {
-      await fn();
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const setStatus = (status, confirmText) => {
-    if (confirmText && !window.confirm(confirmText)) return;
-    run(async () => { await api.setItemStatus(item._id, status, token); onChanged(); });
-  };
-
-  const remove = () => {
-    if (!window.confirm("Delete this report permanently? This can't be undone.")) return;
-    run(async () => {
-      await api.deleteItem(item._id, token);
-      navigate("/mine", { replace: true });
-    });
-  };
-
-  const btn = "text-xs font-mono uppercase tracking-widest px-2.5 py-1.5 rounded-sm border disabled:opacity-60";
-
-  return (
-    <div className="stub-card p-4 mb-8 bg-paper">
-      <p className="font-mono text-[11px] uppercase tracking-widest text-inkfaint mb-2">
-        Your report
+    <>
+      <h2 className="text-3xl">{isLost ? "Found something like it?" : "Lost something like it?"}</h2>
+      <p className="mt-3 text-lg">
+        {isLost
+          ? "Report what you found and we'll compare it with this one."
+          : "Report what you lost. If it matches, you can answer the finder's question from your report."}
       </p>
-      <div className="flex flex-wrap gap-2">
-        {item.status === "active" ? (
-          <>
-            <button disabled={busy} className={`${btn} border-tealDark text-tealDark hover:bg-teal/10`}
-              onClick={() => setStatus("resolved", isLost ? null : "Mark as returned? Any pending claims will be rejected.")}>
-              {isLost ? "I got it back" : "Returned to owner"}
+      <Link to={isLost ? "/report/found" : "/report/lost"} className="btn mt-5 bg-sun text-ink hover:bg-white">
+        {isLost ? "I found something" : "I lost something"}
+      </Link>
+    </>
+  );
+}
+
+function OtherMatches({ matches, onSelect }) {
+  return (
+    <section className="page pt-14">
+      <h2 className="text-3xl">Other possible matches</h2>
+      <ul className="mt-5 grid gap-x-10 border-t-2 border-ink md:grid-cols-2">
+        {matches.map((m) => (
+          <li key={m.item._id} className="border-b border-rule">
+            <button type="button" onClick={() => onSelect(m.item._id)} className="group flex w-full items-center gap-4 py-4 text-left">
+              <ItemPicture item={m.item} className="h-20 w-20 shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 [overflow-wrap:anywhere] font-display text-lg font-bold leading-snug decoration-brick decoration-2 underline-offset-4 group-hover:underline">
+                  {m.item.description}
+                </span>
+                <span className="mt-1 block text-sm text-soft">{m.item.location}, {formatDate(m.item.date)}</span>
+              </span>
+              <span className="font-display text-3xl font-extrabold tracking-tight">{percent(m.score)}</span>
             </button>
-            <button disabled={busy} className={`${btn} border-line text-inkfaint hover:text-ink`}
-              onClick={() => setStatus("closed", isLost ? null : "Close this report? Any pending claims will be rejected.")}>
-              Close report
-            </button>
-          </>
-        ) : (
-          <button disabled={busy} className={`${btn} border-line text-ink hover:bg-card`} onClick={() => setStatus("active")}>
-            Reopen
-          </button>
-        )}
-        <button disabled={busy} className={`${btn} border-stamp/40 text-stamp hover:bg-stamp/10`} onClick={remove}>
-          Delete
-        </button>
-      </div>
-      {error && <p className="text-stamp text-sm font-body mt-2">{error}</p>}
-    </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
 export default function ItemDetail() {
   const { id } = useParams();
   const { token, user } = useAuth();
+  const [params, setParams] = useSearchParams();
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
-  const [claimingId, setClaimingId] = useState(null);
 
   const load = useCallback(
     () => api.getItem(id, token).then(setData).catch((e) => setError(e.message)),
     [id, token]
   );
 
-  // Reset when navigating from one item to another (match cards link here).
+  // Reset when navigating from one item to another.
   useEffect(() => {
     setData(null);
     setError("");
-    setClaimingId(null);
-  }, [id]);
+    load();
+  }, [load]);
 
-  useEffect(() => { load(); }, [load]);
+  usePageTitle(data?.item.description.slice(0, 60) || "Report");
 
-  if (error) return <p className="max-w-2xl mx-auto mt-10 px-5 font-body text-stamp">{error}</p>;
-  if (!data) return <p className="max-w-2xl mx-auto mt-10 px-5 font-body text-inkfaint">Loading…</p>;
+  if (error) {
+    return (
+      <main className="page py-10">
+        <ErrorNote>{error}</ErrorNote>
+        <Link to="/feed" className="btn-pine mt-6">Back to the board</Link>
+      </main>
+    );
+  }
+  if (!data) return <main className="page py-10"><p role="status" className="text-soft">Loading report…</p></main>;
 
   const { item, matches } = data;
   const isLost = item.type === "lost";
   const isMine = item.reporter?._id === user?.id;
-  const isOwnLostReport = isLost && isMine;
-  const canReviewClaims = !isLost && isMine;
   const isActive = item.status === "active";
+  const selected = matches.find((m) => m.item._id === params.get("match")) || matches[0];
+  const others = matches.filter((m) => m !== selected);
+  const canClaim = isLost && isMine && selected?.item.verificationQuestion;
+
+  function select(matchId) {
+    setParams({ match: matchId }, { replace: true });
+    window.scrollTo(0, 0);
+  }
 
   return (
-    <div className="max-w-2xl mx-auto mt-10 px-5 pb-16">
-      <span className={`inline-block font-mono text-[10px] uppercase tracking-widest px-2 py-1 rounded-sm mb-3 ${isLost ? "bg-mustard/20 text-mustardDark" : "bg-teal/20 text-tealDark"}`}>
-        {isLost ? "Lost" : "Found"} · {item.category} · {item.status}
-      </span>
-      {item.photoUrl && (
-        <img src={item.photoUrl} alt="" className="w-full max-w-xs rounded-sm border border-line mb-4" />
-      )}
-      <h1 className="font-display font-700 text-2xl text-ink mb-1">{item.description}</h1>
-      <p className="font-mono text-xs text-inkfaint mb-6">
-        {item.location} · {new Date(item.date).toLocaleDateString()} · reported by {item.reporter?.name}
-      </p>
-
-      {isMine && <OwnerControls item={item} onChanged={load} />}
-
-      {isActive ? (
-        <>
-          <h2 className="font-display font-700 text-lg text-ink mb-3">
-            {isLost ? "Possible matches among found items" : "Possible matches among lost reports"}
-          </h2>
-          {isOwnLostReport && (
-            <p className="font-body text-xs text-inkfaint -mt-2 mb-4">
-              If one of these found items is yours, start a claim and answer the finder's question to prove it.
-            </p>
-          )}
-
-          {matches.length === 0 ? (
-            <div className="stub-card p-6 text-center">
-              <p className="font-body text-sm text-inkfaint">No candidates above the match threshold yet.</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {matches.map((m) => (
-                <div key={m.item._id}>
-                  <MatchTicket
-                    item={m.item}
-                    score={m.score}
-                    breakdown={m.breakdown}
-                    onClaim={
-                      isOwnLostReport && m.item.verificationQuestion
-                        ? () => setClaimingId(claimingId === m.item._id ? null : m.item._id)
-                        : null
-                    }
-                  />
-                  {claimingId === m.item._id && (
-                    <ClaimForm foundItem={m.item} lostItemId={item._id} matchScore={m.score} />
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      ) : (
-        <div className="stub-card p-6 text-center">
-          <p className="font-body text-sm text-inkfaint">
-            This report is {item.status}, so it's no longer being matched.
-          </p>
+    <main className="pb-20">
+      <div className="page pt-2">
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <h1 className="text-[40px] leading-none sm:text-[54px]">
+            {pageHeading({ isLost, isMine, isActive, hasMatches: matches.length > 0, status: item.status })}
+          </h1>
+          {isMine && <OwnerControls key={item._id} item={item} onChanged={load} />}
         </div>
+        <div className="mt-7 grid gap-6 md:grid-cols-2">
+          <ItemTag item={item} heading={tagHeading(item, user?.id)} className={selected ? "" : "md:min-h-[300px]"} />
+          {selected ? (
+            <ItemTag item={selected.item} heading={tagHeading(selected.item, user?.id)} />
+          ) : (
+            <EmptyState title={isActive ? "No matches yet" : "Not being matched"}>
+              {isActive
+                ? `New ${isLost ? "found" : "lost"} reports are compared with this one as they come in.`
+                : `This report is ${statusLabel(item.status).toLowerCase()}, so it's off the board.`}
+            </EmptyState>
+          )}
+        </div>
+      </div>
+
+      {selected && (
+        <section className="on-dark mt-8 bg-pine text-white" aria-label="Why it matched">
+          <div className="page grid gap-12 py-10 md:grid-cols-2 md:gap-16">
+            <ScoreBreakdown score={selected.score} breakdown={selected.breakdown} />
+            <div>
+              {canClaim ? (
+                <ClaimForm key={selected.item._id} foundItem={selected.item} lostItemId={item._id} matchScore={selected.score} />
+              ) : (
+                <MatchAside item={item} isMine={isMine} />
+              )}
+            </div>
+          </div>
+        </section>
       )}
 
-      {canReviewClaims && <ClaimsReview itemId={item._id} onChanged={load} />}
-    </div>
+      {!isLost && isMine && (
+        <div className="page"><ClaimsReview itemId={item._id} itemStatus={item.status} onChanged={load} /></div>
+      )}
+      {others.length > 0 && <OtherMatches matches={others} onSelect={select} />}
+    </main>
   );
 }

@@ -1,4 +1,11 @@
-const BASE = `${(import.meta.env.VITE_API_URL || "").replace(/\/+$/, "")}/api`;
+const ORIGIN = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+const BASE = `${ORIGIN}/api`;
+
+// The API returns photo paths relative to itself, so an <img> needs the API's
+// origin in front whenever the frontend is hosted somewhere else.
+export function photoSrc(photoUrl) {
+  return photoUrl?.startsWith("/") ? `${ORIGIN}${photoUrl}` : photoUrl || null;
+}
 
 let onUnauthorized = null;
 export function setUnauthorizedHandler(fn) {
