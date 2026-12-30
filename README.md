@@ -32,6 +32,9 @@ Open `.env` and set:
 - `MONGO_DB_NAME` — optional, defaults to `campus-lost-found` (used even if the URI names no database)
 - `JWT_SECRET` — a long random string; generate one with `openssl rand -hex 48`.
   The server refuses to start if it's missing, short, or the example value.
+- `GOOGLE_CLIENT_ID` — optional, your own Google client ID for "Continue with
+  Google". Set the same value as `VITE_GOOGLE_CLIENT_ID` in `frontend/.env`. The
+  default one only works on the live site
 - `TRUST_PROXY` — set to `true` when deployed behind a reverse proxy, so login
   rate limiting sees real client IPs
 - SMTP settings are optional — leave blank and emails just get logged to

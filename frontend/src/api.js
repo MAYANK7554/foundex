@@ -27,7 +27,8 @@ async function request(path, { method = "GET", body, token } = {}) {
   if (!res.ok) {
     // A 401 on an authenticated request means the session expired or was revoked.
     if (res.status === 401 && token && onUnauthorized) onUnauthorized();
-    throw new Error(data.error || "Something went wrong. Please try again.");
+    const error = new Error(data.error || "Something went wrong. Please try again.");
+    throw Object.assign(error, { code: data.code, email: data.email });
   }
   return data;
 }
@@ -35,6 +36,8 @@ async function request(path, { method = "GET", body, token } = {}) {
 export const api = {
   register: (payload) => request("/auth/register", { method: "POST", body: payload }),
   login: (payload) => request("/auth/login", { method: "POST", body: payload }),
+
+  google: (payload) => request("/auth/google", { method: "POST", body: payload }),
 
   meta: (token) => request("/items/meta", { token }),
   createItem: (payload, token) => request("/items", { method: "POST", body: payload, token }),
