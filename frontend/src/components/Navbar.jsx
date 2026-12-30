@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext.jsx";
+import Tagline from "./Tagline.jsx";
 
 const navLink = ({ isActive }) =>
   `py-2 font-semibold decoration-brick decoration-[3px] underline-offset-8 hover:underline ${isActive ? "underline" : ""}`;
@@ -47,10 +48,17 @@ export default function Navbar() {
     navigate("/login");
   }
 
+  // On the home page a lanyard hangs behind the navbar. Signed in, the links
+  // would run across it, so the navbar covers it.
+  const ground = pathname !== "/" ? "bg-white" : user ? "bg-pink" : "";
+
   return (
-    <header className={`relative z-20 ${pathname === "/" ? "" : "bg-white"}`}>
-      <div className="page flex h-[76px] items-center justify-between gap-6">
-        <Link to="/" className="font-display text-[29px] font-extrabold tracking-tighter">foundEX</Link>
+    <header className={`relative z-20 ${ground}`}>
+      <div className="page flex h-[76px] items-center justify-between gap-3 sm:gap-6">
+        <div className="flex items-center gap-5">
+          <Link to="/" className="font-display text-[29px] font-extrabold tracking-tighter">foundEX</Link>
+          <Tagline className="hidden xl:flex" />
+        </div>
 
         {user ? (
           <>
@@ -90,9 +98,9 @@ export default function Navbar() {
             </div>
           </>
         ) : (
-          <nav aria-label="Main" className="flex items-center gap-5">
-            <Link to="/login" className="py-2 font-semibold hover:underline">Log in</Link>
-            <Link to="/register" className="btn-pine">Sign up</Link>
+          <nav aria-label="Main" className="flex items-center gap-3 sm:gap-5">
+            <Link to="/login" className="whitespace-nowrap py-2 font-semibold hover:underline">Log in</Link>
+            <Link to="/register" className="btn-pine whitespace-nowrap px-5 sm:px-6">Sign up</Link>
           </nav>
         )}
       </div>

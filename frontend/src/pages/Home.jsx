@@ -4,6 +4,7 @@ import { useAuth } from "../AuthContext.jsx";
 import ItemArt from "../components/ItemArt.jsx";
 import ItemTag from "../components/ItemTag.jsx";
 import ScoreBreakdown from "../components/ScoreBreakdown.jsx";
+import Tagline from "../components/Tagline.jsx";
 import { usePageTitle } from "../lib/usePageTitle.js";
 
 const STEPS = [
@@ -51,12 +52,14 @@ export default function Home() {
       {/* Pulled up so the pink runs behind the navbar */}
       <section className="relative -mt-[76px] overflow-hidden bg-pink pt-[76px]">
         {/* An ID card hanging from the top of the page */}
-        <div className="pointer-events-none absolute right-[max(20%,calc(50%-390px))] top-0 hidden flex-col items-center lg:flex" aria-hidden="true">
+        <div className="pointer-events-none absolute right-[max(20%,calc(50%-390px))] top-0 hidden flex-col items-center xl:flex" aria-hidden="true">
           <div className="h-[220px] w-[34px] bg-gradient-to-r from-[#C23320] from-50% to-[#A92B1A] to-50%" />
           <ItemArt name="idCard" className="h-[190px] w-auto" />
         </div>
 
         <div className="page relative pt-8 sm:pt-10">
+          {/* The navbar has no room for the tagline on small screens */}
+          <Tagline className="mb-5 flex flex-wrap gap-y-2 xl:hidden" />
           <h1 className="max-w-[860px] text-[44px] leading-none sm:text-6xl lg:text-[80px] lg:leading-[0.98]">
             Lost it on campus? Someone may have it.
           </h1>
