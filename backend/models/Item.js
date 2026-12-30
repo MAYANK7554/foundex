@@ -27,6 +27,7 @@ const itemSchema = new mongoose.Schema(
     hasPhoto: { type: Boolean, default: false },
     // Set only on the example reports in utils/samples.js.
     sampleKey: { type: String, unique: true, sparse: true },
+    photoCredit: { type: new mongoose.Schema({ author: String, url: String }, { _id: false }), default: undefined },
     // A question only the real owner could answer, used during the claim flow.
     verificationQuestion: { type: String, default: null },
     verificationAnswer: { type: String, default: null },

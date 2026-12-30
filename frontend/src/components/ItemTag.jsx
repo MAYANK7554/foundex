@@ -17,6 +17,12 @@ export default function ItemTag({ item, heading, headingLevel: Heading = "h2", c
             <br />
             {formatDate(item.date, { long: true })}
           </p>
+          {item.photoUrl && item.photoCredit && (
+            <p className="mt-3 text-sm">
+              Photo: <a href={item.photoCredit.url} target="_blank" rel="noreferrer" className="underline">{item.photoCredit.author}</a>,{" "}
+              <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer" className="underline">CC BY 2.0</a>
+            </p>
+          )}
           {children}
         </div>
         <ItemPicture
