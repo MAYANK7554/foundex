@@ -32,9 +32,6 @@ Open `.env` and set:
 - `MONGO_DB_NAME` — optional, defaults to `campus-lost-found` (used even if the URI names no database)
 - `JWT_SECRET` — a long random string; generate one with `openssl rand -hex 48`.
   The server refuses to start if it's missing, short, or the example value.
-- `COLLEGE_EMAIL_DOMAINS` — comma-separated list, e.g. `nsut.ac.in,nsit.net.in`
-- `ENFORCE_COLLEGE_EMAIL` — set to `true` to only allow those domains to
-  register (off by default, so any email works for now)
 - `TRUST_PROXY` — set to `true` when deployed behind a reverse proxy, so login
   rate limiting sees real client IPs
 - SMTP settings are optional — leave blank and emails just get logged to
@@ -63,8 +60,8 @@ proxies `/api/*` to the backend on port 5001, so both need to be running.
 
 ## 4. Try it out
 
-1. Register two accounts with your college email domain (e.g.
-   `priya@nsut.ac.in` and `arjun@nsut.ac.in`) — open one in a normal window
+1. Register two accounts with any email addresses (e.g.
+   `priya@example.com` and `arjun@example.com`) — open one in a normal window
    and one in an incognito window so you're logged in as both at once.
 2. As user A: **Report found** something, e.g. category "Wallet / Purse",
    description "dark brown wallet found near the library", set a

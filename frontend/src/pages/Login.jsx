@@ -36,7 +36,7 @@ export default function Login() {
   return (
     <AuthLayout
       title="Welcome back"
-      intro="Log in with your college email."
+      intro="Log in with the email you signed up with."
       drawing="keys"
       ground="bg-sky"
       error={error}
@@ -48,7 +48,7 @@ export default function Login() {
       <Field label="Email">
         {(p) => (
           <input {...p} type="email" required autoComplete="email" value={email}
-            onChange={(e) => setEmail(e.target.value)} placeholder="you@nsut.ac.in" className="field" />
+            onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="field" />
         )}
       </Field>
       <Field label="Password">

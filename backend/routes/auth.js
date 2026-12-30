@@ -13,22 +13,6 @@ function publicUser(user) {
 
 const router = express.Router();
 
-function allowedDomains() {
-  return (process.env.COLLEGE_EMAIL_DOMAINS || "")
-    .split(",")
-    .map((d) => d.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-function isCollegeEmail(email) {
-  // Temporarily open to everyone: domain check runs only when ENFORCE_COLLEGE_EMAIL=true.
-  if (process.env.ENFORCE_COLLEGE_EMAIL !== "true") return true;
-  const domains = allowedDomains();
-  if (domains.length === 0) return true; // no restriction configured
-  const domain = email.split("@")[1]?.toLowerCase();
-  return domains.includes(domain);
-}
-
 function signToken(user) {
   return jwt.sign(
     { id: user._id, email: user.email, name: user.name },
@@ -61,11 +45,6 @@ router.post("/register", registerLimit, asyncHandler(async (req, res) => {
   }
   if (password.length < 6) {
     return res.status(400).json({ error: "Password must be at least 6 characters." });
-  }
-  if (!isCollegeEmail(email)) {
-    return res.status(400).json({
-      error: `Please use your college email (${allowedDomains().join(" or ")}).`,
-    });
   }
 
   const existing = await User.findOne({ email });

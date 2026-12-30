@@ -39,7 +39,7 @@ export default function Register() {
   return (
     <AuthLayout
       title="Create your account"
-      intro="Use your college email, so people know they're dealing with someone on campus."
+      intro="Any email works. You don't need a college address."
       drawing="idCard"
       ground="bg-pink"
       error={error}
@@ -51,10 +51,10 @@ export default function Register() {
       <Field label="Full name">
         {(p) => <input {...p} required autoComplete="name" value={form.name} onChange={update("name")} className="field" />}
       </Field>
-      <Field label="College email">
+      <Field label="Email">
         {(p) => (
           <input {...p} type="email" required autoComplete="email" value={form.email}
-            onChange={update("email")} placeholder="you@nsut.ac.in" className="field" />
+            onChange={update("email")} placeholder="you@example.com" className="field" />
         )}
       </Field>
       <Field label="Password" hint="At least 6 characters.">
