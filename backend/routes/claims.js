@@ -4,6 +4,7 @@ const Claim = require("../models/Claim");
 const { requireAuth } = require("../middleware/auth");
 const asyncHandler = require("../utils/asyncHandler");
 const { sendMail } = require("../utils/mailer");
+const { SITE_NAME, siteLink } = require("../utils/site");
 const { isSampleEmail } = require("../utils/samples");
 
 const router = express.Router();
@@ -61,7 +62,7 @@ router.post("/", requireAuth, asyncHandler(async (req, res) => {
   if (!isSampleEmail(foundItem.reporter.email)) await sendMail({
     to: foundItem.reporter.email,
     subject: "Someone has claimed the item you found",
-    text: `Hi ${foundItem.reporter.name},\n\n${req.user.name} has submitted a claim for the item you reported found. Log in to Campus Lost & Found to review their answer and confirm or reject the claim.\n\n- Campus Lost & Found`,
+    text: `Hi ${foundItem.reporter.name},\n\n${req.user.name} has submitted a claim for the item you reported found. Review their answer and approve or reject the claim:\n${siteLink(`/item/${foundItem._id}`)}\n\n- ${SITE_NAME}`,
   });
 
   res.status(201).json({ claim });
@@ -159,7 +160,7 @@ router.patch("/:id/decision", requireAuth, asyncHandler(async (req, res) => {
       await sendMail({
         to: o.claimant.email,
         subject: "Your claim was rejected",
-        text: `Hi ${o.claimant.name},\n\nThe item you claimed has been returned to another claimant. You can check the matches feed for other possible matches.\n\n- Campus Lost & Found`,
+        text: `Hi ${o.claimant.name},\n\nThe item you claimed has been returned to another claimant. You can check the board for other possible matches:\n${siteLink("/feed")}\n\n- ${SITE_NAME}`,
       });
     }
   }
@@ -169,9 +170,9 @@ router.patch("/:id/decision", requireAuth, asyncHandler(async (req, res) => {
     subject: `Your claim was ${decision}`,
     text: `Hi ${claim.claimant.name},\n\nYour claim on a found item was ${decision} by the finder. ${
       decision === "approved"
-        ? `Reach out to ${finder.name} at ${finder.email} to arrange pickup.`
-        : "You can check the matches feed for other possible matches."
-    }\n\n- Campus Lost & Found`,
+        ? `Reach out to ${finder.name} at ${finder.email} to arrange pickup.\n\nYour claims: ${siteLink("/mine")}`
+        : `You can check the board for other possible matches:\n${siteLink("/feed")}`
+    }\n\n- ${SITE_NAME}`,
   });
 
   res.json({ claim: updated });

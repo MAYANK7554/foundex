@@ -4,6 +4,8 @@ A lost-and-found board for a college campus that auto-scores lost reports
 against found reports (category + description similarity + location +
 recency) and notifies both sides on a strong match.
 
+**Live site:** [foundex.mayanksingh.tech](https://foundex.mayanksingh.tech)
+
 ## Structure
 
 ```
@@ -41,6 +43,7 @@ Open `.env` and set:
   rate limiting sees real client IPs
 - SMTP settings are optional — leave blank and emails just get logged to
   the terminal instead of actually sending, which is fine for a demo.
+- `SITE_URL` — the address used for links in emails; defaults to the live site
 
 Then run it:
 
