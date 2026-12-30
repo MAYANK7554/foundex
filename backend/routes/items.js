@@ -6,6 +6,7 @@ const { requireAuth } = require("../middleware/auth");
 const asyncHandler = require("../utils/asyncHandler");
 const { findMatches, AUTO_NOTIFY_THRESHOLD } = require("../utils/matching");
 const { sendMail } = require("../utils/mailer");
+const { SITE_NAME, siteLink } = require("../utils/site");
 const { parsePhotoDataUrl } = require("../utils/photo");
 const { CAMPUS_LOCATIONS } = require("../utils/locations");
 
@@ -76,17 +77,19 @@ router.post("/", requireAuth, asyncHandler(async (req, res) => {
   if (strongMatch) {
     const lostReporter = type === "lost" ? populatedItem.reporter : strongMatch.item.reporter;
     const foundReporter = type === "found" ? populatedItem.reporter : strongMatch.item.reporter;
+    const lostItem = type === "lost" ? item : strongMatch.item;
+    const foundItem = type === "found" ? item : strongMatch.item;
     const pct = Math.round(strongMatch.score * 100);
 
     await sendMail({
       to: lostReporter.email,
       subject: "Possible match for your lost item",
-      text: `Hi ${lostReporter.name},\n\nSomeone reported finding an item that looks like a strong match (${pct}% confidence) for your lost report. Log in to Campus Lost & Found to view details and start a claim.\n\n- Campus Lost & Found`,
+      text: `Hi ${lostReporter.name},\n\nSomeone reported finding an item that looks like a strong match (${pct}% confidence) for your lost report. See the match and answer the finder's question to claim it:\n${siteLink(`/item/${lostItem._id}`)}\n\n- ${SITE_NAME}`,
     });
     await sendMail({
       to: foundReporter.email,
       subject: "Someone may be looking for the item you found",
-      text: `Hi ${foundReporter.name},\n\nA lost-item report was just submitted that looks like a strong match (${pct}% confidence) for the item you found. Log in to Campus Lost & Found to view details.\n\n- Campus Lost & Found`,
+      text: `Hi ${foundReporter.name},\n\nA lost-item report was just submitted that looks like a strong match (${pct}% confidence) for the item you found. See the match:\n${siteLink(`/item/${foundItem._id}`)}\n\n- ${SITE_NAME}`,
     });
   }
 

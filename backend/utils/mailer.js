@@ -1,4 +1,5 @@
 const nodemailer = require("nodemailer");
+const { SITE_NAME } = require("./site");
 
 let transporter = null;
 if (process.env.SMTP_HOST && process.env.SMTP_USER) {
@@ -19,7 +20,7 @@ async function sendMail({ to, subject, text }) {
   }
   try {
     await transporter.sendMail({
-      from: process.env.MAIL_FROM || "Campus Lost & Found <no-reply@example.edu>",
+      from: process.env.MAIL_FROM || `${SITE_NAME} <no-reply@example.edu>`,
       to,
       subject,
       text,
