@@ -35,6 +35,8 @@ Open `.env` and set:
 - `GOOGLE_CLIENT_ID` — optional, your own Google client ID for "Continue with
   Google". Set the same value as `VITE_GOOGLE_CLIENT_ID` in `frontend/.env`. The
   default one only works on the live site
+- `SAMPLE_REPORTS` — the board starts with example reports marked "Sample"
+  (`backend/utils/samples.js`); set to `off` to remove them
 - `TRUST_PROXY` — set to `true` when deployed behind a reverse proxy, so login
   rate limiting sees real client IPs
 - SMTP settings are optional — leave blank and emails just get logged to

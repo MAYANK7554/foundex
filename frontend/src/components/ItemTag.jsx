@@ -1,6 +1,7 @@
 import React from "react";
 import { formatDate } from "../lib/format.js";
 import ItemPicture from "./ItemPicture.jsx";
+import { Chip } from "./ui.jsx";
 
 // A report drawn as a luggage tag: pink for lost, blue for found.
 export default function ItemTag({ item, heading, headingLevel: Heading = "h2", className = "", children }) {
@@ -9,7 +10,7 @@ export default function ItemTag({ item, heading, headingLevel: Heading = "h2", c
     <article className={`item-tag ${item.type === "lost" ? "bg-pink" : "bg-sky"} ${className}`}>
       <div className="flex h-full flex-col-reverse justify-end gap-5 sm:flex-row sm:items-center sm:justify-between md:flex-col-reverse md:items-stretch md:justify-end lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0 sm:flex-1 md:flex-none lg:flex-1">
-          <p className="font-bold">{heading}</p>
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-bold">{heading}{item.sample && <Chip>Sample</Chip>}</p>
           <Heading className={`mt-2 [overflow-wrap:anywhere] leading-[1.12] ${size}`}>{item.description}</Heading>
           <p className="mt-3">
             {item.location}

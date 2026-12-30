@@ -16,6 +16,7 @@ const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
 const Item = require("./models/Item");
+const { syncSamples } = require("./utils/samples");
 
 const authRoutes = require("./routes/auth");
 const itemRoutes = require("./routes/items");
@@ -49,5 +50,6 @@ const PORT = process.env.PORT || 5001; // the frontend dev proxy expects 5001
 
 connectDB().then(async () => {
   await Item.migrateLegacy().catch((err) => console.error("[db] legacy migration failed:", err.message));
+  await syncSamples().catch((err) => console.error("[db] sample reports failed:", err.message));
   app.listen(PORT, () => console.log(`[server] listening on http://localhost:${PORT}`));
 });

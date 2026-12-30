@@ -25,6 +25,8 @@ const itemSchema = new mongoose.Schema(
     // never sent in API responses -- clients get /api/items/:id/photo instead.
     photoUrl: { type: String, default: null },
     hasPhoto: { type: Boolean, default: false },
+    // Set only on the example reports in utils/samples.js.
+    sampleKey: { type: String, unique: true, sparse: true },
     // A question only the real owner could answer, used during the claim flow.
     verificationQuestion: { type: String, default: null },
     verificationAnswer: { type: String, default: null },
@@ -41,6 +43,8 @@ const itemSchema = new mongoose.Schema(
     toJSON: {
       transform(doc, ret) {
         delete ret.verificationAnswer; // never leaks unless a route adds it explicitly
+        if (ret.sampleKey) ret.sample = true;
+        delete ret.sampleKey;
         if ("hasPhoto" in ret) {
           ret.photoUrl = ret.hasPhoto ? `/api/items/${ret._id}/photo` : null;
         } else {

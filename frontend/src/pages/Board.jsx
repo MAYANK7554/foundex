@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api.js";
 import { useAuth } from "../AuthContext.jsx";
 import ItemPicture from "../components/ItemPicture.jsx";
-import { EmptyState, ErrorNote } from "../components/ui.jsx";
+import { Chip, EmptyState, ErrorNote } from "../components/ui.jsx";
 import { formatDate } from "../lib/format.js";
 import { usePageTitle } from "../lib/usePageTitle.js";
 
@@ -16,6 +16,7 @@ function BoardItem({ item }) {
         <div className="relative">
           <ItemPicture item={item} className="h-40 sm:h-44" artClassName="h-[62%] -translate-y-3" />
           <span className="place-tag !absolute bottom-3 right-0">{item.location}</span>
+          {item.sample && <span className="absolute left-3 top-3"><Chip>Sample</Chip></span>}
         </div>
         <h2 className="mt-3 line-clamp-3 [overflow-wrap:anywhere] text-lg leading-snug decoration-brick decoration-2 underline-offset-4 group-hover:underline sm:text-[19px]">
           {item.description}

@@ -32,8 +32,10 @@ export default function ClaimForm({ foundItem, lostItemId, matchScore }) {
       <div role="status">
         <h2 className="text-3xl">Your answer is with {finder}</h2>
         <p className="mt-3 text-lg">
-          If they approve it, you'll get their email address. You can follow it under{" "}
-          <Link to="/mine" className="link">My reports</Link>.
+          {foundItem.sample
+            ? "This is a sample report, so no one will reply. On a real one, the finder would check your answer."
+            : "If they approve it, you'll get their email address."}{" "}
+          You can follow it under <Link to="/mine" className="link">My reports</Link>.
         </p>
       </div>
     );

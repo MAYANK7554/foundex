@@ -4,6 +4,7 @@ const Claim = require("../models/Claim");
 const { requireAuth } = require("../middleware/auth");
 const asyncHandler = require("../utils/asyncHandler");
 const { sendMail } = require("../utils/mailer");
+const { isSampleEmail } = require("../utils/samples");
 
 const router = express.Router();
 const DUPLICATE_CLAIM = "You already have a pending claim on this item. Check “My claims” for updates.";
@@ -57,7 +58,7 @@ router.post("/", requireAuth, asyncHandler(async (req, res) => {
     throw err;
   }
 
-  await sendMail({
+  if (!isSampleEmail(foundItem.reporter.email)) await sendMail({
     to: foundItem.reporter.email,
     subject: "Someone has claimed the item you found",
     text: `Hi ${foundItem.reporter.name},\n\n${req.user.name} has submitted a claim for the item you reported found. Log in to Campus Lost & Found to review their answer and confirm or reject the claim.\n\n- Campus Lost & Found`,

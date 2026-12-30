@@ -71,7 +71,8 @@ router.post("/", requireAuth, asyncHandler(async (req, res) => {
   const populatedItem = await item.populate("reporter", "name email");
   const matches = findMatches(populatedItem, candidates);
 
-  const strongMatch = matches.find((m) => m.score >= AUTO_NOTIFY_THRESHOLD);
+  // Samples aren't real, so they never trigger an email.
+  const strongMatch = matches.find((m) => m.score >= AUTO_NOTIFY_THRESHOLD && !m.item.sampleKey);
   if (strongMatch) {
     const lostReporter = type === "lost" ? populatedItem.reporter : strongMatch.item.reporter;
     const foundReporter = type === "found" ? populatedItem.reporter : strongMatch.item.reporter;
