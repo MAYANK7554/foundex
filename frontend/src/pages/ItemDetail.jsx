@@ -107,7 +107,7 @@ export default function ItemDetail() {
       </main>
     );
   }
-  if (!data) return <main className="page py-10"><p role="status" className="text-soft">Loading report…</p></main>;
+  if (!data) return <main key="loading" className="page min-h-[70vh] py-10"><p role="status" className="text-soft">Loading report…</p></main>;
 
   const { item, matches } = data;
   const isLost = item.type === "lost";
@@ -123,7 +123,7 @@ export default function ItemDetail() {
   }
 
   return (
-    <main className="pb-20">
+    <main key={item._id} className="pb-20">
       <div className="page pt-2">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <h1 className="text-[40px] leading-none sm:text-[54px]">
@@ -134,7 +134,7 @@ export default function ItemDetail() {
         <div className="mt-7 grid gap-6 md:grid-cols-2">
           <ItemTag item={item} heading={tagHeading(item, user?.id)} className={selected ? "" : "md:min-h-[300px]"} />
           {selected ? (
-            <ItemTag item={selected.item} heading={tagHeading(selected.item, user?.id)} />
+            <ItemTag key={selected.item._id} item={selected.item} heading={tagHeading(selected.item, user?.id)} className="rise" />
           ) : (
             <EmptyState title={isActive ? "No matches yet" : "Not being matched"}>
               {isActive

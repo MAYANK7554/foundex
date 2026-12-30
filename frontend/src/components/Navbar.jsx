@@ -71,7 +71,7 @@ export default function Navbar() {
                   Report an item
                 </button>
                 {report.open && (
-                  <div className="absolute right-0 top-full mt-2 w-60 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-rule">
+                  <div className="pop absolute right-0 top-full mt-2 origin-top-right w-60 rounded-2xl bg-white p-2 shadow-xl ring-1 ring-rule">
                     <Link to="/report/lost" onClick={report.close} className={menuItem}>I lost something</Link>
                     <Link to="/report/found" onClick={report.close} className={menuItem}>I found something</Link>
                   </div>
@@ -84,7 +84,7 @@ export default function Navbar() {
                 {mobile.open ? "Close" : "Menu"}
               </button>
               {mobile.open && (
-                <nav aria-label="Main" className="absolute inset-x-3 top-full rounded-2xl bg-white p-2 shadow-xl ring-1 ring-rule">
+                <nav aria-label="Main" className="pop absolute inset-x-3 top-full origin-top-right rounded-2xl bg-white p-2 shadow-xl ring-1 ring-rule">
                   <Link to="/feed" onClick={mobile.close} className={menuItem}>Board</Link>
                   <Link to="/mine" onClick={mobile.close} className={menuItem}>My reports</Link>
                   <Link to="/report/lost" onClick={mobile.close} className={menuItem}>I lost something</Link>

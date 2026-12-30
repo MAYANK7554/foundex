@@ -12,13 +12,13 @@ export default function ItemPicture({ item, className = "", artClassName = "h-[7
   if (src && failedUrl !== src) {
     return (
       <div className={`overflow-hidden bg-mist ${className}`}>
-        <img src={src} alt="" loading="lazy" onError={() => setFailedUrl(src)} className="h-full w-full object-cover" />
+        <img src={src} alt="" loading="lazy" onError={() => setFailedUrl(src)} className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" />
       </div>
     );
   }
   return (
     <div className={`flex items-center justify-center overflow-hidden ${plain ? "" : look.ground} ${className}`}>
-      <ItemArt name={look.drawing} className={`max-w-[82%] ${artClassName}`} />
+      <ItemArt name={look.drawing} className={`max-w-[82%] transition-transform duration-300 group-hover:scale-105 ${artClassName}`} />
     </div>
   );
 }

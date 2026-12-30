@@ -9,9 +9,9 @@ import { usePageTitle } from "../lib/usePageTitle.js";
 
 const GRID = "mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4";
 
-function BoardItem({ item }) {
+function BoardItem({ item, index }) {
   return (
-    <li>
+    <li className="rise" style={{ animationDelay: `${Math.min(index, 11) * 40}ms` }}>
       <Link to={`/item/${item._id}`} className="group block">
         <div className="relative">
           <ItemPicture item={item} className="h-40 sm:h-44" artClassName="h-[62%] -translate-y-3" />
@@ -114,7 +114,7 @@ export default function Board() {
         </div>
       ) : (
         <ul className={GRID}>
-          {items.map((item) => <BoardItem key={item._id} item={item} />)}
+          {items.map((item, i) => <BoardItem key={item._id} item={item} index={i} />)}
         </ul>
       )}
     </main>

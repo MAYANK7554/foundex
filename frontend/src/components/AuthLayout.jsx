@@ -6,7 +6,7 @@ import { ErrorNote } from "./ui.jsx";
 export default function AuthLayout({ title, intro, drawing, ground, error, onSubmit, submitLabel, loading, footer, children }) {
   const [connecting, setConnecting] = useState(false); // Google needs the account's password first
   return (
-    <main className="grid flex-1 md:grid-cols-2">
+    <main className="fade grid flex-1 md:grid-cols-2">
       <div className={`hidden items-end justify-center overflow-hidden ${ground} md:flex`} aria-hidden="true">
         <div className="flex w-full flex-col items-center">
           <ItemArt name={drawing} className="h-[340px] w-auto max-w-[80%]" />

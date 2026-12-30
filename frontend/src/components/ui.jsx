@@ -67,7 +67,7 @@ export function ConfirmDialog({ title, body, confirmLabel, danger = false, onCon
       aria-labelledby={titleId}
       onCancel={(e) => { e.preventDefault(); onCancel(); }}
       onClick={(e) => { if (e.target === ref.current) onCancel(); }}
-      className="w-[calc(100%-2.5rem)] max-w-md rounded-2xl p-0 text-ink"
+      className="pop w-[calc(100%-2.5rem)] max-w-md rounded-2xl p-0 text-ink"
     >
       <div className="p-7">
         <h2 id={titleId} className="text-2xl">{title}</h2>

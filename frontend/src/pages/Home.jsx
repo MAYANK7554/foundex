@@ -48,7 +48,7 @@ export default function Home() {
   const { user } = useAuth();
 
   return (
-    <main>
+    <main className="fade">
       {/* Pulled up so the pink runs behind the navbar */}
       <section className="relative -mt-[76px] overflow-hidden bg-pink pt-[76px]">
         {/* An ID card hanging from the top of the page */}

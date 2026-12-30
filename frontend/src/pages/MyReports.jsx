@@ -84,9 +84,9 @@ export default function MyReports() {
       <h1 className="text-[40px] leading-none sm:text-5xl">My reports</h1>
       <ErrorNote className="mt-6">{error}</ErrorNote>
       {loading ? (
-        <p role="status" className="mt-8 text-soft">Loading your reports…</p>
+        <p role="status" className="mt-8 min-h-[60vh] text-soft">Loading your reports…</p>
       ) : (
-        <div className="mt-8 grid gap-14 lg:grid-cols-[3fr_2fr] lg:gap-16">
+        <div className="rise mt-8 grid gap-14 lg:grid-cols-[3fr_2fr] lg:gap-16">
           {items && (
             <section aria-label="Reports">
               {items.length === 0 ? (

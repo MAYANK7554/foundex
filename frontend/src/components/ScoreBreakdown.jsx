@@ -33,7 +33,7 @@ export default function ScoreBreakdown({ score, breakdown }) {
             <div key={key} className="grid grid-cols-[6rem_minmax(0,1fr)_3rem] items-center gap-3">
               <dt>{label}</dt>
               <div className="h-3.5 overflow-hidden rounded-full bg-pine-line" aria-hidden="true">
-                <div className="h-full rounded-full bg-sun" style={{ width: percent(breakdown[key]) }} />
+                <div className="grow h-full rounded-full bg-sun transition-[width] duration-500" style={{ width: percent(breakdown[key]) }} />
               </div>
               <dd className="text-right font-bold">{percent(breakdown[key])}</dd>
             </div>

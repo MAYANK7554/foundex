@@ -24,11 +24,17 @@
     outline-color: #ffd45c;
   }
 
+  /* Every page eases in when it opens. */
+  main {
+    animation: rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-delay: 0s !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
@@ -41,7 +47,7 @@
   }
 
   .btn {
-    @apply inline-flex min-h-[44px] items-center justify-center rounded-full px-6 py-2.5 text-center font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex min-h-[44px] items-center justify-center rounded-full px-6 py-2.5 text-center font-bold transition duration-200 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100;
   }
   .btn-pine {
     @apply btn bg-pine text-white hover:bg-pine-dark;
@@ -51,6 +57,20 @@
   }
   .btn-plain {
     @apply btn bg-mist text-ink hover:bg-rule;
+  }
+
+  .rise {
+    animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  /* For pages with colour up to the edge, where moving would show a gap. */
+  .fade {
+    animation: fade 0.4s ease-out backwards;
+  }
+  .pop {
+    animation: pop 0.18s ease-out backwards;
+  }
+  .grow {
+    animation: grow 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s backwards;
   }
 
   .link {
@@ -94,6 +114,30 @@
   }
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+@keyframes grow {
+  from {
+    width: 0;
+  }
+}
+
 dialog::backdrop {
+  animation: fade 0.2s ease-out;
   background: rgb(13 53 46 / 0.6);
 }

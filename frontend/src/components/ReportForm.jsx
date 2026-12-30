@@ -147,7 +147,7 @@ export default function ReportForm({ type }) {
   const drawing = form.category ? categoryLook(form.category).drawing : isLost ? "backpack" : "keys";
 
   return (
-    <main className="grid flex-1 lg:grid-cols-[2fr_3fr]">
+    <main className="fade grid flex-1 lg:grid-cols-[2fr_3fr]">
       <div className={isLost ? "bg-pink" : "bg-sky"}>
         <div className="flex items-center justify-between gap-6 px-5 py-6 sm:px-8 lg:sticky lg:top-0 lg:min-h-[560px] lg:flex-col lg:items-start lg:justify-start lg:py-14 lg:pl-[max(3rem,calc((100vw-1240px)/2+3rem))]">
           <div>
